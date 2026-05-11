@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>uQuoto - Premium Quote Generator</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Eater&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- html2canvas for Image Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            /* iOS Colors Light */
+            --bg-color: #f2f2f7;
+            --text-color: #1c1c1e;
+            --text-secondary: #8e8e93;
+            --card-bg: rgba(255, 255, 255, 0.7);
+            --card-border: rgba(255, 255, 255, 0.5);
+            --accent-blue: #007aff;
+            --button-bg: #ffffff;
+            --button-hover: #e5e5ea;
+            --shadow-color: rgba(0, 0, 0, 0.05);
+            
+            /* Typography */
+            --font-heading: 'Eater', cursive;
+            --font-body: 'Inter', sans-serif;
+        }
+
+        [data-theme="dark"] {
+            /* iOS Colors Dark */
+            --bg-color: #000000;
+            --text-color: #ffffff;
+            --text-secondary: #98989d;
+            --card-bg: rgba(28, 28, 30, 0.7);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --accent-blue: #0a84ff;
+            --button-bg: #2c2c2e;
+            --button-hover: #3a3a3c;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: var(--font-body);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            transition: background-color 0.4s ease, color 0.4s ease;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1;
+            background: radial-gradient(circle at 50% 50%, var(--accent-blue) 0%, transparent 60%);
+            opacity: 0.05;
+            filter: blur(80px);
+            animation: pulse 10s infinite alternate;
+        }
+        [data-theme="dark"] .bg-animation {
+            opacity: 0.15;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1) translate(0, 0); }
+            100% { transform: scale(1.2) translate(5%, 5%); }
+        }
+
+        header {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 20px;
+        }
+
+        .logo {
+            font-family: var(--font-heading);
+            font-size: 32px;
+            background: linear-gradient(135deg, var(--text-color), var(--accent-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            user-select: none;
+            transition: font-family 0.3s ease;
+            padding-bottom: 5px; /* Prevent clipping */
+        }
+
+        .toggles {
+            display: flex;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            background: var(--button-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px var(--shadow-color);
+            transition: all 0.2s ease;
+            color: var(--text-color);
+            font-size: 18px;
+        }
+
+        .icon-btn:hover {
+            background: var(--button-hover);
+            transform: scale(1.05);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        .icon-btn.active {
+            color: var(--accent-blue);
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            z-index: 1;
+        }
+
+        .filter-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 24px;
+            width: 100%;
+            padding-bottom: 8px;
+        }
+
+        .filter-pill {
+            background: var(--button-bg);
+            border: 1px solid var(--card-border);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+            box-shadow: 0 2px 8px var(--shadow-color);
+        }
+
+        .filter-pill.active {
+            background: var(--accent-blue);
+            color: #fff;
+            border-color: var(--accent-blue);
+        }
+
+        .quote-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--card-border);
+            border-radius: 24px;
+            padding: 40px 30px;
+            width: 100%;
+            box-shadow: 0 20px 40px var(--shadow-color);
+            position: relative;
+            text-align: center;
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .quote-text-container {
+            font-family: var(--font-heading);
+            font-size: 26px;
+            line-height: 1.4;
+            font-weight: 500;
+            margin-bottom: 24px;
+            min-height: 120px; /* Prevent jumping */
+            transition: font-family 0.3s ease;
+        }
+        
+        .quote-text {
+            /* the typing target */
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            background-color: var(--accent-blue);
+            animation: blink 1s step-end infinite;
+            vertical-align: text-bottom;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        .quote-author {
+            font-size: 16px;
+            color: var(--text-secondary);
+            font-weight: 600;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+
+        .quote-author.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .card-actions {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 30px;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+        }
+
+        .action-btn:hover {
+            color: var(--text-color);
+            background: rgba(0, 0, 0, 0.05);
+        }
+        
+        [data-theme="dark"] .action-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .action-btn.liked {
+            color: #ff2d55; /* iOS red */
+        }
+
+        .generate-btn {
+            margin-top: 32px;
+            background: var(--accent-blue);
+            color: #fff;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: var(--font-body);
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 122, 255, 0.3);
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(0, 122, 255, 0.4);
+        }
+
+        .generate-btn:active {
+            transform: translateY(1px);
+        }
+
+        .saved-section {
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+            margin-top: 20px;
+            padding-bottom: 60px;
+        }
+
+        .saved-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .saved-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .saved-item {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            padding: 16px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px var(--shadow-color);
+        }
+
+        .saved-text {
+            font-size: 14px;
+            line-height: 1.4;
+            max-width: 85%;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #ff3b30; /* iOS red */
+            cursor: pointer;
+            font-size: 18px;
+            padding: 8px;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: rgba(255, 59, 48, 0.1);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--text-color);
+            color: var(--bg-color);
+            padding: 12px 24px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 100;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+            pointer-events: none;
+        }
+
+        .toast.show {
+            bottom: 40px;
+            opacity: 1;
+        }
+
+        /* Modal for canvas export */
+        #export-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        #export-modal.show {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: var(--bg-color);
+            padding: 24px;
+            border-radius: 24px;
+            text-align: center;
+            max-width: 90%;
+            width: 400px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        #export-modal.show .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-content img {
+            max-width: 100%;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .close-modal {
+            background: var(--button-bg);
+            color: var(--text-color);
+            border: 1px solid var(--card-border);
+            padding: 12px 24px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: var(--font-body);
+            transition: all 0.2s ease;
+        }
+        
+        .close-modal:hover {
+            background: var(--button-hover);
+        }
+
+        footer {
+            width: 100%;
+            text-align: center;
+            padding: 30px 20px 20px 20px;
+            margin-top: auto;
+            color: var(--text-secondary);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        /* Ensure heading fonts can toggle */
+        body.clean-font .logo {
+            font-family: var(--font-body);
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+        body.clean-font .quote-text-container {
+            font-family: var(--font-body);
+            font-size: 22px;
+            font-weight: 400;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="bg-animation"></div>
+
+    <!-- Audio Elements -->
+    <audio id="bg-music" loop>
+        <source src="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="click-sound">
+        <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8b820a004.mp3?filename=click-button-140881.mp3" type="audio/mpeg">
+    </audio>
+
+    <header>
+        <div class="logo">uQuoto</div>
+        <div class="toggles">
+            <button class="icon-btn" id="font-toggle" title="Toggle Font">Aa</button>
+            <button class="icon-btn" id="music-toggle" title="Toggle Music">🎵</button>
+            <button class="icon-btn" id="theme-toggle" title="Toggle Theme">🌙</button>
+        </div>
+    </header>
+
+    <main>
+        <div class="filter-container" id="category-filters">
+            <!-- Filled by JS -->
+        </div>
+
+        <div class="quote-card" id="quote-card-capture">
+            <div class="quote-text-container">
+                <span class="quote-text" id="quote-text"></span><span class="cursor" id="cursor"></span>
+            </div>
+            <div class="quote-author" id="quote-author"></div>
+
+            <div class="card-actions" data-html2canvas-ignore>
+                <button class="action-btn" id="like-btn" title="Like">🤍</button>
+                <button class="action-btn" id="copy-btn" title="Copy">📄</button>
+                <button class="action-btn" id="share-btn" title="Share WhatsApp">💬</button>
+                <button class="action-btn" id="download-btn" title="Export as Image">⬇️</button>
+            </div>
+        </div>
+
+        <button class="generate-btn" id="generate-btn">Generate Quote</button>
+    </main>
+
+    <div class="saved-section">
+        <div class="saved-title">
+            Saved Quotes
+            <button class="icon-btn" id="save-current-btn" style="width: 32px; height: 32px; font-size: 14px;" title="Save current quote">➕</button>
+        </div>
+        <div class="saved-list" id="saved-list">
+            <!-- Saved items go here -->
+        </div>
+    </div>
+
+    <footer>
+        <p>Made by <strong>Sengar Production</strong></p>
+        <p>&copy; 2026 Sengar Production. All rights reserved.</p>
+    </footer>
+
+    <div class="toast" id="toast">Message</div>
+
+    <div id="export-modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 16px; font-weight: 600; font-size: 18px;">Save Image</h3>
+            <div id="export-img-container"></div>
+            <div style="display:flex; gap: 12px; justify-content: center;">
+                <button class="close-modal" id="close-modal-btn">Close</button>
+                <a id="direct-download" class="generate-btn" style="margin-top:0; padding: 12px 24px; text-decoration:none; display:inline-block; width:auto;" download="uQuoto.png">Download</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Constants and State
+        const QUOTES = [
+            { text: "The only way to do great work is to love what you do.", author: "Steve Jobs", category: "Motivation" },
+            { text: "Success is not final, failure is not fatal: It is the courage to continue that counts.", author: "Winston Churchill", category: "Success" },
+            { text: "Love all, trust a few, do wrong to none.", author: "William Shakespeare", category: "Love" },
+            { text: "Life is what happens when you're busy making other plans.", author: "John Lennon", category: "Life" },
+            { text: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson", category: "Motivation" },
+            { text: "To be successful you have to be selfish, or else you never achieve.", author: "Michael Jordan", category: "Success" },
+            { text: "The best thing to hold onto in life is each other.", author: "Audrey Hepburn", category: "Love" },
+            { text: "In the end, it's not the years in your life that count. It's the life in your years.", author: "Abraham Lincoln", category: "Life" },
+            { text: "Believe you can and you're halfway there.", author: "Theodore Roosevelt", category: "Motivation" },
+            { text: "I find that the harder I work, the more luck I seem to have.", author: "Thomas Jefferson", category: "Success" },
+            { text: "The future belongs to those who believe in the beauty of their dreams.", author: "Eleanor Roosevelt", category: "Motivation" },
+            { text: "You know you're in love when you can't fall asleep because reality is finally better than your dreams.", author: "Dr. Seuss", category: "Love" }
+        ];
+
+        const CATEGORIES = ["All", "Daily", "Motivation", "Love", "Success", "Life"];
+        
+        let state = {
+            currentQuote: null,
+            category: "All",
+            isTyping: false,
+            savedQuotes: JSON.parse(localStorage.getItem('uQuoto_saved')) || [],
+            likedQuotes: JSON.parse(localStorage.getItem('uQuoto_liked')) || [],
+            theme: localStorage.getItem('uQuoto_theme') || 'light',
+            musicEnabled: localStorage.getItem('uQuoto_music') === 'true',
+            cleanFont: localStorage.getItem('uQuoto_font') === 'true'
+        };
+
+        // DOM Elements
+        const DOM = {
+            themeToggle: document.getElementById('theme-toggle'),
+            musicToggle: document.getElementById('music-toggle'),
+            fontToggle: document.getElementById('font-toggle'),
+            generateBtn: document.getElementById('generate-btn'),
+            quoteText: document.getElementById('quote-text'),
+            quoteAuthor: document.getElementById('quote-author'),
+            categoryFilters: document.getElementById('category-filters'),
+            likeBtn: document.getElementById('like-btn'),
+            copyBtn: document.getElementById('copy-btn'),
+            shareBtn: document.getElementById('share-btn'),
+            downloadBtn: document.getElementById('download-btn'),
+            saveCurrentBtn: document.getElementById('save-current-btn'),
+            savedList: document.getElementById('saved-list'),
+            toast: document.getElementById('toast'),
+            bgMusic: document.getElementById('bg-music'),
+            clickSound: document.getElementById('click-sound'),
+            exportModal: document.getElementById('export-modal'),
+            exportImgContainer: document.getElementById('export-img-container'),
+            closeModalBtn: document.getElementById('close-modal-btn'),
+            directDownload: document.getElementById('direct-download'),
+            quoteCardCapture: document.getElementById('quote-card-capture')
+        };
+
+        // Initialization
+        function init() {
+            applyTheme(state.theme);
+            applyFont(state.cleanFont);
+            
+            // Set initial state of music button without auto-playing to avoid browser block
+            if (state.musicEnabled) {
+                DOM.musicToggle.classList.add('active');
+            }
+
+            renderFilters();
+            renderSavedQuotes();
+            
+            if(state.category === 'Daily') {
+                 generateDailyQuote();
+            } else {
+                 generateQuote();
+            }
+
+            setupEventListeners();
+        }
+
+        // Sound System
+        function playClick() {
+            DOM.clickSound.currentTime = 0;
+            DOM.clickSound.play().catch(e => console.log("Audio play prevented"));
+        }
+
+        function applyMusicState(enabled) {
+            if (enabled) {
+                DOM.musicToggle.classList.add('active');
+                DOM.bgMusic.volume = 0.7; // increased volume
+                DOM.bgMusic.play().catch(e => {
+                    console.log("Autoplay prevented", e);
+                    state.musicEnabled = false;
+                    DOM.musicToggle.classList.remove('active');
+                    localStorage.setItem('uQuoto_music', 'false');
+                    showToast("Click music icon to enable audio");
+                });
+            } else {
+                DOM.musicToggle.classList.remove('active');
+                DOM.bgMusic.pause();
+            }
+        }
+
+        function toggleMusic() {
+            playClick();
+            state.musicEnabled = !state.musicEnabled;
+            localStorage.setItem('uQuoto_music', state.musicEnabled);
+            applyMusicState(state.musicEnabled);
+            showToast(state.musicEnabled ? "Music playing" : "Music paused");
+        }
+
+        // Theme & Font
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            DOM.themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+        }
+
+        function toggleTheme() {
+            playClick();
+            state.theme = state.theme === 'light' ? 'dark' : 'light';
+            localStorage.setItem('uQuoto_theme', state.theme);
+            applyTheme(state.theme);
+        }
+
+        function applyFont(isClean) {
+            if (isClean) {
+                document.body.classList.add('clean-font');
+                DOM.fontToggle.classList.add('active');
+            } else {
+                document.body.classList.remove('clean-font');
+                DOM.fontToggle.classList.remove('active');
+            }
+        }
+
+        function toggleFont() {
+            playClick();
+            state.cleanFont = !state.cleanFont;
+            localStorage.setItem('uQuoto_font', state.cleanFont);
+            applyFont(state.cleanFont);
+        }
+
+        // Core Features
+        function getDailyQuote() {
+            const today = new Date().toDateString();
+            let dailyData = JSON.parse(localStorage.getItem('uQuoto_daily'));
+            
+            if (dailyData && dailyData.date === today) {
+                return dailyData.quote;
+            } else {
+                const randomQ = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+                localStorage.setItem('uQuoto_daily', JSON.stringify({ date: today, quote: randomQ }));
+                return randomQ;
+            }
+        }
+
+        function generateQuote() {
+            if (state.isTyping) return;
+            playClick();
+
+            let pool = QUOTES;
+            if (state.category === 'Daily') {
+                state.currentQuote = getDailyQuote();
+                displayQuote(state.currentQuote);
+                return;
+            } else if (state.category !== 'All') {
+                pool = QUOTES.filter(q => q.category === state.category);
+            }
+
+            let newQuote;
+            do {
+                newQuote = pool[Math.floor(Math.random() * pool.length)];
+            } while (pool.length > 1 && state.currentQuote && newQuote.text === state.currentQuote.text);
+
+            state.currentQuote = newQuote;
+            displayQuote(state.currentQuote);
+        }
+
+        function generateDailyQuote() {
+            state.category = 'Daily';
+            renderFilters();
+            state.currentQuote = getDailyQuote();
+            displayQuote(state.currentQuote);
+        }
+
+        function displayQuote(quote) {
+            state.isTyping = true;
+            DOM.quoteText.textContent = "";
+            DOM.quoteAuthor.textContent = "";
+            DOM.quoteAuthor.classList.remove('visible');
+            DOM.likeBtn.textContent = isLiked(quote) ? '❤️' : '🤍';
+            DOM.likeBtn.classList.toggle('liked', isLiked(quote));
+
+            let i = 0;
+            const text = `"${quote.text}"`;
+            const speed = 40; // smooth speed
+
+            function typeWriter() {
+                if (i < text.length) {
+                    DOM.quoteText.textContent += text.charAt(i);
+                    i++;
+                    setTimeout(typeWriter, speed);
+                } else {
+                    state.isTyping = false;
+                    DOM.quoteAuthor.textContent = `- ${quote.author}`;
+                    DOM.quoteAuthor.classList.add('visible');
+                }
+            }
+            
+            typeWriter();
+        }
+
+        // Category Filters
+        function renderFilters() {
+            DOM.categoryFilters.innerHTML = '';
+            CATEGORIES.forEach(cat => {
+                const pill = document.createElement('div');
+                pill.className = `filter-pill ${state.category === cat ? 'active' : ''}`;
+                pill.textContent = cat;
+                pill.addEventListener('click', () => {
+                    playClick();
+                    state.category = cat;
+                    renderFilters();
+                    generateQuote();
+                });
+                DOM.categoryFilters.appendChild(pill);
+            });
+        }
+
+        // Actions
+        function copyToClipboard() {
+            playClick();
+            if (!state.currentQuote) return;
+            const text = `"${state.currentQuote.text}" - ${state.currentQuote.author}`;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("Copied to clipboard!");
+            });
+        }
+
+        function shareToWhatsApp() {
+            playClick();
+            if (!state.currentQuote) return;
+            const text = `"${state.currentQuote.text}" - ${state.currentQuote.author}\n\nShared via uQuoto`;
+            const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+            window.open(url, '_blank');
+        }
+
+        function toggleLike() {
+            playClick();
+            if (!state.currentQuote) return;
+            const index = state.likedQuotes.findIndex(q => q.text === state.currentQuote.text);
+            
+            if (index > -1) {
+                state.likedQuotes.splice(index, 1);
+                DOM.likeBtn.textContent = '🤍';
+                DOM.likeBtn.classList.remove('liked');
+            } else {
+                state.likedQuotes.push(state.currentQuote);
+                DOM.likeBtn.textContent = '❤️';
+                DOM.likeBtn.classList.add('liked');
+            }
+            
+            localStorage.setItem('uQuoto_liked', JSON.stringify(state.likedQuotes));
+        }
+
+        function isLiked(quote) {
+            return state.likedQuotes.some(q => q.text === quote.text);
+        }
+
+        // Saved Quotes
+        function saveCurrentQuote() {
+            playClick();
+            if (!state.currentQuote) return;
+            
+            if (state.savedQuotes.some(q => q.text === state.currentQuote.text)) {
+                showToast("Already saved!");
+                return;
+            }
+
+            state.savedQuotes.push(state.currentQuote);
+            localStorage.setItem('uQuoto_saved', JSON.stringify(state.savedQuotes));
+            renderSavedQuotes();
+            showToast("Quote saved!");
+        }
+
+        function deleteSavedQuote(index) {
+            playClick();
+            state.savedQuotes.splice(index, 1);
+            localStorage.setItem('uQuoto_saved', JSON.stringify(state.savedQuotes));
+            renderSavedQuotes();
+            showToast("Quote deleted");
+        }
+
+        function renderSavedQuotes() {
+            DOM.savedList.innerHTML = '';
+            if (state.savedQuotes.length === 0) {
+                DOM.savedList.innerHTML = '<div style="text-align:center; color: var(--text-secondary); font-size: 14px; padding: 20px;">No saved quotes yet.</div>';
+                return;
+            }
+
+            state.savedQuotes.forEach((quote, index) => {
+                const item = document.createElement('div');
+                item.className = 'saved-item';
+                
+                const textDiv = document.createElement('div');
+                textDiv.className = 'saved-text';
+                textDiv.innerHTML = `<strong>"${quote.text}"</strong><br><span style="color:var(--text-secondary);font-size:12px;">- ${quote.author}</span>`;
+                
+                const delBtn = document.createElement('button');
+                delBtn.className = 'delete-btn';
+                delBtn.innerHTML = '✕';
+                delBtn.title = "Delete";
+                delBtn.onclick = () => deleteSavedQuote(index);
+
+                item.appendChild(textDiv);
+                item.appendChild(delBtn);
+                DOM.savedList.appendChild(item);
+            });
+        }
+
+        // Image Export
+        async function exportAsImage() {
+            playClick();
+            if (state.isTyping) {
+                showToast("Wait for typing to finish!");
+                return;
+            }
+            showToast("Generating image...");
+            
+            try {
+                // Ensure text is visible for capture
+                DOM.quoteAuthor.classList.add('visible');
+                
+                const canvas = await html2canvas(DOM.quoteCardCapture, {
+                    backgroundColor: state.theme === 'dark' ? '#1c1c1e' : '#ffffff',
+                    scale: 2, // High resolution
+                    logging: false,
+                    useCORS: true
+                });
+
+                const imgData = canvas.toDataURL('image/png');
+                const img = new Image();
+                img.src = imgData;
+                
+                DOM.exportImgContainer.innerHTML = '';
+                DOM.exportImgContainer.appendChild(img);
+                DOM.directDownload.href = imgData;
+                
+                DOM.exportModal.classList.add('show');
+                
+            } catch (err) {
+                console.error("Export failed", err);
+                showToast("Failed to export image");
+            }
+        }
+
+        // Utils
+        let toastTimeout;
+        function showToast(msg) {
+            DOM.toast.textContent = msg;
+            DOM.toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                DOM.toast.classList.remove('show');
+            }, 2500);
+        }
+
+        function setupEventListeners() {
+            DOM.themeToggle.addEventListener('click', toggleTheme);
+            DOM.fontToggle.addEventListener('click', toggleFont);
+            DOM.musicToggle.addEventListener('click', toggleMusic);
+            
+            DOM.generateBtn.addEventListener('click', generateQuote);
+            DOM.copyBtn.addEventListener('click', copyToClipboard);
+            DOM.shareBtn.addEventListener('click', shareToWhatsApp);
+            DOM.likeBtn.addEventListener('click', toggleLike);
+            DOM.saveCurrentBtn.addEventListener('click', saveCurrentQuote);
+            DOM.downloadBtn.addEventListener('click', exportAsImage);
+            
+            DOM.closeModalBtn.addEventListener('click', () => {
+                playClick();
+                DOM.exportModal.classList.remove('show');
+            });
+            
+            // Allow clicking outside modal to close
+            DOM.exportModal.addEventListener('click', (e) => {
+                if (e.target === DOM.exportModal) {
+                    DOM.exportModal.classList.remove('show');
+                }
+            });
+        }
+
+        // Run
+        document.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
