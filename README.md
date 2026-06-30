@@ -1,4 +1,4 @@
-# 💬 uQuoto - Quote Generator
+# 💬 Custom Quote Generator
 
 **uQuoto** is a simple and elegant quote generator built using **HTML, CSS, and JavaScript**. The application displays inspirational and motivational quotes, providing users with fresh thoughts and ideas at the click of a button.
 
